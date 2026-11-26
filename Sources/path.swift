@@ -155,14 +155,6 @@ public struct Path {
      */
     public static func getFileData(_ filePath: String) -> Result<Data, PathError> {
 
-         guard !doesPathReferenceDirectory(filePath) else {
-            return .failure(PathError(code: .fileIsDirectory))
-        }
-
-        guard doesPathReferenceFile(filePath) else {
-            return .failure(PathError(code: .missingFile))
-        }
-
         let fileURL: URL
         if #available(macOS 13, *) {
             fileURL = URL(filePath: filePath, directoryHint: .notDirectory)
@@ -173,8 +165,16 @@ public struct Path {
         do {
             let data = try Data(contentsOf: fileURL)
             return .success(data)
-        } catch {
-            return .failure(PathError(code: .badFileRead, text: error.localizedDescription))
+        } catch let error as NSError {
+            let underErr = error.userInfo[NSUnderlyingErrorKey] as! NSError
+            switch underErr.code {
+                case PosixError.fileIsDirectory:
+                    return .failure(PathError(code: .fileIsDirectory, text: underErr.localizedDescription))
+                case PosixError.fileNotFound:
+                    return .failure(PathError(code: .missingFile, text: underErr.localizedDescription))
+                default:
+                    return .failure(PathError(code: .badFileRead, text: underErr.localizedDescription))
+            }
         }
     }
 }

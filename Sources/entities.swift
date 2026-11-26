@@ -67,3 +67,10 @@ public enum PathErrorKind: Int, Error {
     case fileAlreadyExists                          = 12
     case fileIsDirectory                            = 13
 }
+
+
+public struct PosixError {
+
+    static let fileNotFound: Int                    = 2
+    static let fileIsDirectory: Int                 = 21
+}
