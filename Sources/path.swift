@@ -82,39 +82,84 @@ public struct Path {
 
         let fileURL = URL(fileURLWithPath: absolutePath)
         guard let value = try? fileURL.resourceValues(forKeys: [.isDirectoryKey]) else { return false }
-        return value.isDirectory ?? false
+        guard let isDirectory = value.isDirectory else { return false }
+        return isDirectory
+    }
+
+
+    /**
+     Check if a path references a regular file.
+
+     FROM 0.10.0
+
+     - Parameters:
+        - absolutePath An absolute path to a file or directory.
+
+     - Returns: `true` if the path references an existing directory, otherwise `false`.
+     */
+    public static func doesPathReferenceFile(_ absolutePath: String) -> Bool {
+
+        let fileURL = URL(fileURLWithPath: absolutePath)
+        guard let value = try? fileURL.resourceValues(forKeys: [.isRegularFileKey]) else { return false }
+        guard let isFile = value.isRegularFile else { return false }
+        return isFile
     }
 
 
     /**
      Load a named file's contents into Data.
 
-     DEPRECATED
-
+     DEPRECATED -- THIS WILL BE REMOVED IN A FUTURE VERSION. USE `getFileBytes()` INSTEAD.
      - Parameters:
         - filePath: An absolute path to a file.
 
      - Returns: The file data, or an empty array on error.
      */
-    public static func getFileContents(_ filepath: String) -> ArraySlice<UInt8> {
+    public static func getFileContents(_ filePath: String) -> Result<ArraySlice<UInt8>, PathError> {
 
-        let fileURL = URL(fileURLWithPath: filepath, isDirectory: false)
-        guard let data = try? Data(contentsOf: fileURL) else { return [] }
-        return data.byteSlice
+        return getFileBytes(filePath)
     }
 
 
     /**
-     Load a named file's contents into Data.
+     Load a named file's contents into a raw byte array.
+
+     FROM 0.10.0
 
      - Parameters:
         - filePath: An absolute path to a file.
 
-     - Returns: The file data, or an empty array on error.
+     - Returns: A Result containing the slice of a byte array (success) or an error (failure).
      */
-    public static func getFileContent(_ filePath: String) -> Result<ArraySlice<UInt8>, PathError> {
+    public static func getFileBytes(_ filePath: String) -> Result<ArraySlice<UInt8>, PathError> {
 
-        guard !doesPathReferenceDirectory(filePath) else {
+        let result = getFileData(filePath)
+        switch result {
+            case .failure(let error):
+                return .failure(error)
+            case .success(let data):
+                return .success(data.byteSlice)
+        }
+    }
+
+
+    /**
+     Load a named file's contents into a Data object.
+
+     FROM 0.10.0
+
+     - Parameters:
+        - filePath: An absolute path to a file.
+
+     - Returns: A Result containing the data (success) or an error (failure).
+     */
+    public static func getFileData(_ filePath: String) -> Result<Data, PathError> {
+
+         guard !doesPathReferenceDirectory(filePath) else {
+            return .failure(PathError(code: .fileIsDirectory))
+        }
+
+        guard doesPathReferenceFile(filePath) else {
             return .failure(PathError(code: .missingFile))
         }
 
@@ -127,78 +172,9 @@ public struct Path {
 
         do {
             let data = try Data(contentsOf: fileURL)
-            return .success(data.byteSlice)
+            return .success(data)
         } catch {
             return .failure(PathError(code: .badFileRead, text: error.localizedDescription))
         }
-    }
-}
-
-
-/*
- Parent for errors encountered during path operations.
- */
-public struct PathError: Error, LocalizedError {
-
-    public var code: PathErrorKind                      = .noError
-    public var text: String?                            = nil
-    public var errorDescription: String? {
-        switch self.code {
-            case .noError:
-                return nil
-            case .missingFile:
-                return "File doesn’t exist"
-            case .badFileRead:
-                if let message = text {
-                    return "Could not read file: \(message)"
-                }
-
-                return "Could not read file: unknown error"
-            case .fileAlreadyExists:
-                return "File already exists"
-        }
-    }
-}
-
-
-/*
- Word file processing error codes.
- NOTE We require raw values for these, for output as stderr codes.
-*/
-public enum PathErrorKind: Int, Error {
-
-    case noError                                    = 0
-    case missingFile                                = 1
-    case badFileRead                                = 2
-    case fileAlreadyExists                          = 12
-}
-
-
-/*
- This extension property is required by the path functions.
- */
-public extension Data {
-
-    // Return data as an array of bytes
-    var bytes: [UInt8] {
-        return [UInt8](self)
-    }
-
-
-    // Return data as a slice of array of bytes
-    var byteSlice: ArraySlice<UInt8> {
-        return self.bytes[...]
-    }
-}
-
-
-/*
- This extension property is required by the path functions.
- */
-public extension String {
-
-    // Return string after path standardisation to expand `~`
-    var standardizedPath: String {
-        return (self as NSString).standardizingPath
     }
 }

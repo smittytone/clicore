@@ -1,5 +1,8 @@
 ## Release Notes
 
+- 0.10.0 *Unreleased*
+    - **Breaking Change** The previous `getFileContents()` has now been remobed. Its success `getFileContent()` is DEPRECATED and will be removed in a future releasse. Change your code to use one of the following functions.
+    - Add `getFileData()` and `getFileBytes()`. The former returns a `Data` object on success; the latter `ArraySlice<UInt8>`.
 - 0.9.1 *18 November 2026*
     - Correct `getFileContent()` directory checking.
 - 0.9.0 *13 November 2026*

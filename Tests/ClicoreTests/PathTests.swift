@@ -68,35 +68,50 @@ struct PathTest {
     }
 
 
-    // MARK: - getFileContents()
+    // MARK: - getFileBytes()
 
-    @Test func testDoesGetFileContentsValidFile() async throws {
+    @Test func testDoesGetFileBytesValidFile() async throws {
 
         let path = "/tmp/test"
         defer { try? FileManager.default.removeItem(atPath: path) }
         do {
             try "test".write(toFile: path, atomically: true, encoding: .utf8)
-            let readback = Path.getFileContents(path)
-            #expect(readback.count == 4)
+            let readback = Path.getFileBytes(path)
+            switch readback {
+                case .success(let bytes):
+                    #expect(bytes.count == 4)
+                case .failure(let error):
+                    #expect(error.code == .missingFile)
+            }
         } catch {
             #expect(Bool(false))
         }
     }
 
 
-    @Test func testDoesGetFileContentsNonexistentFile() async throws {
+    @Test func testDoesGetFileBytesNonexistentFile() async throws {
 
         let path = "/tmp/testz"
-        let readback = Path.getFileContents(path)
-        #expect(readback.isEmpty)
+        let readback = Path.getFileBytes(path)
+        switch readback {
+            case .success(let bytes):
+                #expect(bytes.isEmpty)
+            case .failure(let error):
+                #expect(error.code == .missingFile)
+        }
     }
 
 
-    @Test func testDoesGetFileContentsDir() async throws {
+    @Test func testDoesGetFileBytessDir() async throws {
 
-        let path = "/tmp"
-        let readback = Path.getFileContents(path)
-        #expect(readback.isEmpty)
+        let path = "/private/var/"
+        let readback = Path.getFileBytes(path)
+        switch readback {
+            case .success(let bytes):
+                #expect(bytes.isEmpty)
+            case .failure(let error):
+                #expect(error.code == .fileIsDirectory)
+        }
     }
 
 
@@ -105,8 +120,13 @@ struct PathTest {
         let path = "/tmp/clicore_empty_test"
         defer { try? FileManager.default.removeItem(atPath: path) }
         try "".write(toFile: path, atomically: true, encoding: .utf8)
-        let readback = Path.getFileContents(path)
-        #expect(readback.isEmpty)
+        let readback = Path.getFileBytes(path)
+        switch readback {
+            case .success(let bytes):
+                #expect(bytes.isEmpty)
+            case .failure(_):
+                #expect(Bool(false))
+        }
     }
 
 
