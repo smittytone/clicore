@@ -1,4 +1,4 @@
-# clicore 0.9.1
+# clicore 0.10.0
 
 This repo contains core CLI functionality used by my Swift CLI apps and utilities.
 
